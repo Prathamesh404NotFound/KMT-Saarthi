@@ -4,7 +4,7 @@ import {useTranslation} from 'react-i18next';
 import {List, LocateFixed, Map as MapIcon, Search, X} from 'lucide-react';
 import {useTransit} from '../../context/TransitContext';
 import {useGeolocation} from '../../hooks/useGeolocation';
-import {EmptyState} from '../../components/common/CommonComponents';
+import {EmptyState, SkeletonLoader} from '../../components/common/CommonComponents';
 import {BusStopCard} from '../../components/transit/TransitCards';
 import {PageContainer, PageHeader} from '../../components/layout/PageContainer';
 import {MapView} from '../../components/map/MapView';
@@ -16,7 +16,7 @@ export const StopsPage: React.FC = () => {
   const {t, i18n} = useTranslation();
   const navigate = useNavigate();
   const lang = ((i18n.language || 'en').slice(0, 2) as LanguageCode) || 'en';
-  const {stops, settings, isOnline} = useTransit();
+  const {stops, settings, isLoading, isOnline} = useTransit();
 
   const [query, setQuery] = useState('');
   const [viewMode, setViewMode] = useState<'list' | 'map'>('list');
@@ -162,7 +162,9 @@ export const StopsPage: React.FC = () => {
       </div>
 
       {/* Results */}
-      {displayedStops.length === 0 ? (
+      {isLoading && stops.length === 0 ? (
+        <SkeletonLoader variant="stops" />
+      ) : displayedStops.length === 0 ? (
         <EmptyState
           title={t('common.noResults')}
           description="Try searching with English, Marathi (Devanagari), Hindi, or stop ID (e.g. DEMO-STOP-01)."

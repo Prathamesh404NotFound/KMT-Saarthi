@@ -120,14 +120,14 @@ export const AdminLoginPage: React.FC = () => {
           </Link>
         </div>
 
-        {/* Non-compulsory login notice banner */}
+        {/* Non-compulsory guest access notice banner */}
         <div className="rounded-[16px] border border-[#FECDD3] bg-[#FFF0F1]/70 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-start gap-2.5">
             <Bus className="w-4 h-4 text-[#D92332] shrink-0 mt-0.5" aria-hidden="true" />
             <div className="text-xs text-[#202124]">
-              <p className="font-bold text-[#D92332]">Login is completely optional</p>
+              <p className="font-bold text-[#D92332]">Passenger access requires no login</p>
               <p className="text-[#6B7280] mt-0.5">
-                You can use KMT Bus Saarthi live tracking, routes, stops, and trip planner without logging in.
+                Commuters can use KMT Saarthi live tracking, routes, stops, and journey planner immediately as a guest.
               </p>
             </div>
           </div>
@@ -140,7 +140,7 @@ export const AdminLoginPage: React.FC = () => {
           </Link>
         </div>
 
-        {/* Instant Demo Login for All Roles */}
+        {/* Staff / Demo Access for All Roles */}
         <div className="rounded-[20px] border border-[#E9E9EC] bg-white p-5 sm:p-6 shadow-[0_6px_20px_rgba(32,33,36,0.06)] space-y-4">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
@@ -148,9 +148,9 @@ export const AdminLoginPage: React.FC = () => {
                 <Sparkles className="w-4 h-4" aria-hidden="true" />
               </span>
               <div>
-                <h2 className="text-sm font-bold text-[#202124]">Quick Demo Login (All Roles)</h2>
+                <h2 className="text-sm font-bold text-[#202124]">Staff / Demo Access (All Roles)</h2>
                 <p className="text-xs text-[#6B7280]">
-                  One-click instant access to test any role in KMT Saarthi
+                  One-click instant role preview for Bus Driver, Operator, Administrator, or Commuter
                 </p>
               </div>
             </div>
@@ -212,13 +212,13 @@ export const AdminLoginPage: React.FC = () => {
                     )}
                   </span>
                   <h1 className="text-lg font-bold tracking-tight">
-                    {isUnclaimed ? t('admin.bootstrapTitle') : 'Sign In with Credentials'}
+                    {isUnclaimed ? t('admin.bootstrapTitle') : 'Staff Access — Sign In'}
                   </h1>
                 </div>
                 <p className="text-xs text-[#6B7280] leading-relaxed">
                   {isUnclaimed
                     ? t('admin.bootstrapDesc')
-                    : 'Sign in with your registered account credentials, or use any Demo Role button above.'}
+                    : 'Authorised KMT staff can sign in with registered credentials, or use Staff / Demo Access above.'}
                 </p>
               </div>
 

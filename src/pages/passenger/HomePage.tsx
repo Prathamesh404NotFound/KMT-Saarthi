@@ -1,6 +1,7 @@
 import React, {useMemo, useState} from 'react';
 import {Link, useNavigate} from 'react-router-dom';
 import {useTranslation} from 'react-i18next';
+import {motion, useReducedMotion} from 'motion/react';
 import {
   AlertTriangle,
   ArrowRight,
@@ -26,6 +27,7 @@ import type {LanguageCode} from '../../models/types';
 export const HomePage: React.FC = () => {
   const {t, i18n} = useTranslation();
   const navigate = useNavigate();
+  const prefersReducedMotion = useReducedMotion();
   const lang = ((i18n.language || 'en').slice(0, 2) as LanguageCode) || 'en';
   const {stops, routes, alerts, settings, stopsById} = useTransit();
   const {status: geoStatus, coords, requestLocation} = useGeolocation();
@@ -241,14 +243,17 @@ export const HomePage: React.FC = () => {
             </p>
           )}
 
-          <button
+          <motion.button
             type="submit"
             data-testid="home-find-buses-btn"
-            className="w-full inline-flex items-center justify-center gap-2 rounded-[14px] bg-[#D92332] px-6 py-3.5 text-sm sm:text-base font-bold text-white hover:bg-[#B91F2C] active:scale-[0.995] transition-all min-h-[48px] shadow-xs"
+            whileHover={prefersReducedMotion ? undefined : {scale: 1.015}}
+            whileTap={prefersReducedMotion ? undefined : {scale: 0.975}}
+            transition={{duration: 0.15}}
+            className="w-full inline-flex items-center justify-center gap-2 rounded-[14px] bg-[#D92332] px-6 py-3.5 text-sm sm:text-base font-bold text-white hover:bg-[#B91F2C] transition-colors min-h-[48px] shadow-xs"
           >
             <span>{t('home.findBuses')}</span>
             <ArrowRight className="w-4 h-4" aria-hidden="true" />
-          </button>
+          </motion.button>
 
           {quickJourneySuggestions.length > 0 && (
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#6B7280] pt-0.5">

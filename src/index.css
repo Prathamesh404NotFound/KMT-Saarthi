@@ -2,25 +2,50 @@
 @import "leaflet/dist/leaflet.css";
 
 :root {
+  /* Brand Colors */
   --kmt-red-primary: #d92332;
   --kmt-red-deep: #b91f2c;
   --kmt-red-soft: #fff0f1;
   --kmt-red-tint: #fde8ea;
+  --kmt-red-border: #fecdd3;
 
+  /* Surfaces & Borders */
   --kmt-surface-white: #ffffff;
   --kmt-surface-bg: #fafafa;
   --kmt-surface-subtle: #f4f5f7;
   --kmt-border-subtle: #e9e9ec;
   --kmt-border-strong: #d4d4d8;
 
+  /* Typography Colors */
   --kmt-ink-primary: #202124;
   --kmt-ink-secondary: #6b7280;
   --kmt-ink-muted: #9298a2;
 
+  /* Semantic Status Colors */
   --kmt-status-success: #218653;
+  --kmt-status-success-bg: #ecfdf5;
+  --kmt-status-success-border: #bbf7d0;
+
   --kmt-status-warning: #d99022;
+  --kmt-status-warning-text: #b45309;
+  --kmt-status-warning-bg: #fffbeb;
+  --kmt-status-warning-border: #fde68a;
+
+  --kmt-status-delayed-text: #c2410c;
+  --kmt-status-delayed-bg: #fff7ed;
+  --kmt-status-delayed-border: #fed7aa;
+
   --kmt-status-error: #d92d3a;
   --kmt-status-info: #3978c6;
+
+  /* Geometry & Elevation Tokens */
+  --kmt-radius-card: 18px;
+  --kmt-radius-panel: 20px;
+  --kmt-radius-control: 12px;
+  --kmt-radius-badge: 8px;
+
+  --kmt-shadow-card: 0 1px 3px rgba(32, 33, 36, 0.04);
+  --kmt-shadow-elevated: 0 4px 16px rgba(32, 33, 36, 0.06);
 }
 
 @layer base {
@@ -28,23 +53,118 @@
     font-family: "Plus Jakarta Sans", "Noto Sans Devanagari", system-ui, -apple-system, sans-serif;
     scroll-behavior: smooth;
     -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
   }
 
   body {
     background-color: var(--kmt-surface-bg);
     color: var(--kmt-ink-primary);
+    font-size: 0.9375rem;
     line-height: 1.55;
   }
 
   h1, h2, h3, h4 {
     text-wrap: balance;
     letter-spacing: -0.015em;
+    color: var(--kmt-ink-primary);
   }
 
   :focus-visible {
     outline: 2px solid var(--kmt-red-primary);
     outline-offset: 2px;
   }
+}
+
+/* Standardized Typography Scale */
+.kmt-page-title {
+  font-size: clamp(1.5rem, 2.2vw, 1.875rem);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  color: var(--kmt-ink-primary);
+}
+
+.kmt-section-heading {
+  font-size: clamp(1.0625rem, 1.4vw, 1.25rem);
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--kmt-ink-primary);
+}
+
+.kmt-card-heading {
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--kmt-ink-primary);
+}
+
+.kmt-body-text {
+  font-size: 0.875rem;
+  line-height: 1.55;
+  color: var(--kmt-ink-primary);
+}
+
+.kmt-secondary-text {
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--kmt-ink-secondary);
+}
+
+/* Standardized Surface & Card Utilities */
+.kmt-card {
+  background-color: var(--kmt-surface-white);
+  border: 1px solid var(--kmt-border-subtle);
+  border-radius: var(--kmt-radius-card);
+  box-shadow: var(--kmt-shadow-card);
+}
+
+.kmt-card-interactive {
+  background-color: var(--kmt-surface-white);
+  border: 1px solid var(--kmt-border-subtle);
+  border-radius: var(--kmt-radius-card);
+  box-shadow: var(--kmt-shadow-card);
+  transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+}
+
+.kmt-card-interactive:hover {
+  border-color: rgba(217, 35, 50, 0.45);
+  box-shadow: 0 2px 8px rgba(32, 33, 36, 0.06);
+}
+
+.kmt-surface-secondary {
+  background-color: var(--kmt-surface-subtle);
+  border: 1px solid var(--kmt-border-subtle);
+  border-radius: 14px;
+}
+
+/* Standardized Inputs & Controls */
+.kmt-input {
+  width: 100%;
+  min-height: 44px;
+  border-radius: var(--kmt-radius-control);
+  border: 1px solid var(--kmt-border-subtle);
+  background-color: var(--kmt-surface-bg);
+  padding: 0.5rem 0.875rem;
+  font-size: 0.875rem;
+  color: var(--kmt-ink-primary);
+  transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
+}
+
+.kmt-input::placeholder {
+  color: var(--kmt-ink-muted);
+}
+
+.kmt-input:focus {
+  background-color: var(--kmt-surface-white);
+  border-color: var(--kmt-red-primary);
+  box-shadow: 0 0 0 3px var(--kmt-red-soft);
+  outline: none;
+}
+
+.kmt-input:disabled {
+  background-color: var(--kmt-surface-subtle);
+  color: var(--kmt-ink-secondary);
+  cursor: not-allowed;
 }
 
 .font-mono-tabular {
@@ -74,14 +194,15 @@
 .leaflet-container {
   font-family: "Plus Jakarta Sans", "Noto Sans Devanagari", system-ui, sans-serif;
   z-index: 1;
-  background-color: #f3f4f6;
+  background-color: #f4f5f7;
 }
 
 .leaflet-control-attribution {
   font-size: 11px;
-  background: rgba(255, 255, 255, 0.92) !important;
+  background: rgba(255, 255, 255, 0.94) !important;
   color: #6b7280 !important;
   border-top-left-radius: 8px;
+  padding: 2px 6px !important;
 }
 
 .leaflet-tooltip {

@@ -1,11 +1,14 @@
 import React, {useEffect, useMemo, useState} from 'react';
 import {Link, useSearchParams} from 'react-router-dom';
 import {useTranslation} from 'react-i18next';
+import {motion, useReducedMotion} from 'motion/react';
 import {
   AlertTriangle,
   Bus as BusIcon,
+  CheckCircle2,
   ChevronUp,
   Clock,
+  MapPin,
   Pause,
   Play,
   Search,
@@ -17,6 +20,8 @@ import {MapView, type MapPolylineSegment} from '../../components/map/MapView';
 import {
   DataSourceTag,
   EmptyState,
+  RouteBadge,
+  SkeletonLoader,
   TrackingStateTag,
 } from '../../components/common/CommonComponents';
 import {BottomSheet} from '../../components/common/Overlays';
@@ -30,6 +35,7 @@ import type {LanguageCode} from '../../models/types';
 export const LiveTrackingPage: React.FC = () => {
   const {t, i18n} = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
+  const prefersReducedMotion = useReducedMotion();
   const lang = ((i18n.language || 'en').slice(0, 2) as LanguageCode) || 'en';
 
   const {
@@ -39,6 +45,7 @@ export const LiveTrackingPage: React.FC = () => {
     positions,
     settings,
     providerStatus,
+    isLoading,
     isOnline,
     demoPaused,
     toggleDemoPaused,
@@ -147,33 +154,51 @@ export const LiveTrackingPage: React.FC = () => {
     : null;
 
   const renderBusDetailContent = () => {
+    if (isLoading && positions.length === 0) {
+      return <SkeletonLoader variant="bus-panel" />;
+    }
     if (!selectedPosition || !selectedBus || !selectedFreshness) {
       return <p className="text-sm text-[#6B7280]">{t('tracking.selectBusPrompt')}</p>;
     }
 
+    const isAvailable = selectedBus.active && selectedFreshness.state !== 'unavailable';
+
     return (
-      <div className="space-y-4">
-        <div className="flex items-start justify-between gap-2">
+      <motion.div
+        key={selectedPosition.busId}
+        initial={prefersReducedMotion ? false : {opacity: 0, y: 6}}
+        animate={{opacity: 1, y: 0}}
+        transition={{duration: 0.16, ease: 'easeOut'}}
+        className="space-y-4"
+      >
+        <div className="flex items-start justify-between gap-2.5">
           <div className="flex items-center gap-2.5 min-w-0">
-            {selectedRoute && (
-              <span className="font-mono-tabular text-xs font-bold bg-[#D92332] text-white px-2.5 py-1 rounded-lg shrink-0">
-                {selectedRoute.routeNumber}
-              </span>
-            )}
+            {selectedRoute && <RouteBadge routeNumber={selectedRoute.routeNumber} size="md" />}
             <div className="min-w-0">
-              <h2 className="text-base font-bold text-[#202124] truncate">
+              <h2 className="kmt-card-heading truncate">
                 {selectedBus.displayName}
               </h2>
-              <p className="text-xs text-[#6B7280] font-mono-tabular truncate">
-                {selectedBus.vehicleNumber} · {selectedBus.id}
-              </p>
+              <div className="flex flex-wrap items-center gap-2 mt-0.5 text-xs text-[#6B7280]">
+                <span className="font-mono-tabular font-semibold text-[#202124]">
+                  {selectedBus.vehicleNumber}
+                </span>
+                <span aria-hidden="true">·</span>
+                <span
+                  className={`inline-flex items-center gap-1 font-semibold ${
+                    isAvailable ? 'text-[#218653]' : 'text-[#6B7280]'
+                  }`}
+                >
+                  <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                  {isAvailable ? t('common.active') : t('common.inactive')}
+                </span>
+              </div>
             </div>
           </div>
           <TrackingStateTag state={selectedFreshness.state} />
         </div>
 
         {selectedFreshness.state === 'stale' && (
-          <div className="rounded-xl bg-[#F4F5F7] border border-[#E9E9EC] px-3 py-2 text-xs text-[#202124] flex items-center gap-2">
+          <div className="rounded-[12px] bg-[#F4F5F7] border border-[#E9E9EC] px-3.5 py-2.5 text-xs text-[#202124] flex items-center gap-2">
             <AlertTriangle className="w-4 h-4 text-[#D99022] shrink-0" aria-hidden="true" />
             <span>
               {t('tracking.freshness.staleWarning', {
@@ -183,13 +208,26 @@ export const LiveTrackingPage: React.FC = () => {
           </div>
         )}
 
-        <dl className="grid grid-cols-2 gap-3 text-xs border-t border-[#E9E9EC] pt-3">
+        <dl className="grid grid-cols-2 gap-3.5 text-xs border-t border-[#E9E9EC] pt-3.5">
           <div>
             <dt className="text-[#6B7280]">{t('tracking.details.route')}</dt>
             <dd className="mt-0.5 font-semibold text-[#202124]">
               {selectedRoute ? (
                 <Link to={`/routes/${selectedRoute.id}`} className="text-[#D92332] hover:underline">
                   {selectedRoute.routeNumber} · {getLocalizedRouteName(selectedRoute, lang)}
+                </Link>
+              ) : (
+                t('tracking.details.notAvailable')
+              )}
+            </dd>
+          </div>
+
+          <div>
+            <dt className="text-[#6B7280]">{t('tracking.details.nextStop')}</dt>
+            <dd className="mt-0.5 font-semibold text-[#202124]">
+              {selectedNextStop ? (
+                <Link to={`/stops/${selectedNextStop.id}`} className="text-[#D92332] hover:underline">
+                  {getLocalizedStopName(selectedNextStop, lang)}
                 </Link>
               ) : (
                 t('tracking.details.notAvailable')
@@ -211,29 +249,16 @@ export const LiveTrackingPage: React.FC = () => {
             <dt className="text-[#6B7280]">{t('tracking.details.source')}</dt>
             <dd className="mt-0.5 font-semibold text-[#202124]">
               {selectedPosition.source === 'demo-simulator'
-                ? 'Demo Simulator (Not Real GPS)'
+                ? t('common.demo')
                 : selectedPosition.source === 'authorised-driver-device'
-                  ? 'Authorised KMT Live GPS'
+                  ? t('common.verified')
                   : selectedPosition.source}
             </dd>
           </div>
 
           <div>
-            <dt className="text-[#6B7280]">{t('tracking.details.nextStop')}</dt>
-            <dd className="mt-0.5 font-semibold text-[#202124]">
-              {selectedNextStop ? (
-                <Link to={`/stops/${selectedNextStop.id}`} className="text-[#D92332] hover:underline">
-                  {getLocalizedStopName(selectedNextStop, lang)}
-                </Link>
-              ) : (
-                t('tracking.details.notAvailable')
-              )}
-            </dd>
-          </div>
-
-          <div>
             <dt className="text-[#6B7280]">{t('tracking.details.speed')}</dt>
-            <dd className="mt-0.5 font-mono-tabular text-[#202124] font-semibold">
+            <dd className="mt-0.5 font-mono-tabular tabular-nums text-[#202124] font-semibold">
               {selectedPosition.speedKmh !== undefined
                 ? `${selectedPosition.speedKmh} km/h`
                 : t('tracking.details.notAvailable')}
@@ -242,7 +267,7 @@ export const LiveTrackingPage: React.FC = () => {
 
           <div>
             <dt className="text-[#6B7280]">{t('tracking.details.direction')}</dt>
-            <dd className="mt-0.5 font-mono-tabular text-[#202124] font-semibold">
+            <dd className="mt-0.5 font-mono-tabular tabular-nums text-[#202124] font-semibold">
               {selectedPosition.bearing !== undefined
                 ? formatCompassDirection(selectedPosition.bearing)
                 : t('tracking.details.notAvailable')}
@@ -251,11 +276,11 @@ export const LiveTrackingPage: React.FC = () => {
         </dl>
 
         {upcomingStops.length > 0 && (
-          <div className="border-t border-[#E9E9EC] pt-3 space-y-2">
+          <div className="border-t border-[#E9E9EC] pt-3.5 space-y-2.5">
             <h3 className="text-xs font-bold text-[#6B7280] uppercase tracking-wide">
               {t('tracking.upcomingStops')}
             </h3>
-            <ul className="relative pl-5 space-y-1.5 before:content-[''] before:absolute before:left-[6px] before:top-2 before:bottom-2 before:w-[2px] before:bg-[#D92332]">
+            <ul className="relative pl-5 space-y-2 before:content-[''] before:absolute before:left-[5px] before:top-2 before:bottom-2 before:w-[1.5px] before:bg-[#D92332]/40">
               {upcomingStops.map((st, idx) => (
                 <li key={st.id} className="relative text-xs">
                   <span
@@ -275,7 +300,7 @@ export const LiveTrackingPage: React.FC = () => {
             </ul>
           </div>
         )}
-      </div>
+      </motion.div>
     );
   };
 
@@ -337,7 +362,7 @@ export const LiveTrackingPage: React.FC = () => {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={t('tracking.searchPlaceholder')}
-            className="w-full min-h-[44px] rounded-[12px] border border-[#E9E9EC] bg-white pl-10 pr-9 py-2 text-sm text-[#202124] placeholder:text-[#9298A2] focus:border-[#D92332] focus:ring-2 focus:ring-[#FFF0F1]"
+            className="kmt-input pl-10 pr-9"
           />
           {searchQuery && (
             <button
@@ -412,22 +437,20 @@ export const LiveTrackingPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setMobileSheetOpen(true)}
-              className="lg:hidden w-full text-left rounded-[18px] border border-[#E9E9EC] bg-white p-4 shadow-sm flex items-center justify-between gap-3 hover:border-[#D92332]/50"
+              className="lg:hidden w-full text-left kmt-card-interactive p-4 flex items-center justify-between gap-3"
             >
-              <div className="min-w-0 space-y-1">
+              <div className="min-w-0 space-y-1.5">
                 <div className="flex items-center gap-2">
                   {selectedRoute && (
-                    <span className="font-mono-tabular text-xs font-bold bg-[#D92332] text-white px-2 py-0.5 rounded-md">
-                      {selectedRoute.routeNumber}
-                    </span>
+                    <RouteBadge routeNumber={selectedRoute.routeNumber} size="sm" />
                   )}
-                  <span className="text-sm font-bold text-[#202124] truncate">
+                  <span className="kmt-card-heading truncate">
                     {selectedBus.displayName}
                   </span>
                 </div>
-                <p className="text-xs text-[#6B7280] flex items-center gap-2">
+                <p className="text-xs text-[#6B7280] flex flex-wrap items-center gap-2">
                   <Clock className="w-3.5 h-3.5 text-[#9298A2]" aria-hidden="true" />
-                  <span>{formatRelativeAge(selectedFreshness.ageSeconds)}</span>
+                  <span className="tabular-nums">{formatRelativeAge(selectedFreshness.ageSeconds)}</span>
                   <TrackingStateTag state={selectedFreshness.state} />
                 </p>
               </div>
@@ -435,32 +458,25 @@ export const LiveTrackingPage: React.FC = () => {
             </button>
           )}
 
-          {/* Explicit Accessible Map Legend */}
-          <div className="rounded-[16px] border border-[#E9E9EC] bg-white px-4 py-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-[#6B7280]">
+          {/* Explicit Accessible Map Legend with standardized TrackingStateTag badges */}
+          <div className="kmt-card px-4 py-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-[#6B7280]">
             <span className="font-bold text-[#202124]">{t('tracking.legendTitle')}:</span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="px-2 py-0.5 rounded-full bg-[#218653] text-white font-bold text-[10px]">
-                LIVE
-              </span>
-              {t('tracking.status.live')} (≤{settings.freshnessThresholds.freshSeconds}s)
+              <TrackingStateTag state="live" />
+              <span className="tabular-nums">≤{settings.freshnessThresholds.freshSeconds}s</span>
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="px-2 py-0.5 rounded-full bg-[#D99022] text-white font-bold text-[10px]">
-                DEMO
-              </span>
-              {t('tracking.status.demo')}
+              <TrackingStateTag state="demo" />
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="px-2 py-0.5 rounded-full bg-[#D99022] text-white font-bold text-[10px]">
-                DELAY
-              </span>
-              {t('tracking.status.delayed')}
+              <TrackingStateTag state="delayed" />
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="px-2 py-0.5 rounded-full bg-[#6B7280] text-white font-bold text-[10px]">
-                STALE
-              </span>
-              {t('tracking.status.stale')} (&gt;{settings.freshnessThresholds.delayedSeconds}s)
+              <TrackingStateTag state="stale" />
+              <span className="tabular-nums">&gt;{settings.freshnessThresholds.delayedSeconds}s</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <TrackingStateTag state="unavailable" />
             </span>
           </div>
         </div>
@@ -469,17 +485,17 @@ export const LiveTrackingPage: React.FC = () => {
         <div className="lg:col-span-4 space-y-4">
           <section
             aria-label="Selected bus details"
-            className="hidden lg:block rounded-[18px] border border-[#E9E9EC] bg-white p-5 shadow-[0_1px_3px_rgba(32,33,36,0.04)]"
+            className="hidden lg:block kmt-card p-5"
           >
             {renderBusDetailContent()}
           </section>
 
           <section
             aria-label={t('tracking.busListTitle')}
-            className="rounded-[18px] border border-[#E9E9EC] bg-white overflow-hidden shadow-[0_1px_3px_rgba(32,33,36,0.04)]"
+            className="kmt-card overflow-hidden"
           >
             <div className="px-4 py-3.5 border-b border-[#E9E9EC] flex items-center justify-between">
-              <h2 className="text-sm font-bold text-[#202124]">
+              <h2 className="kmt-card-heading">
                 {t('tracking.busListTitle')} ({filteredPositions.length})
               </h2>
             </div>
@@ -492,10 +508,11 @@ export const LiveTrackingPage: React.FC = () => {
                 />
               </div>
             ) : (
-              <ul className="divide-y divide-[#E9E9EC] max-h-[340px] overflow-y-auto">
+              <ul className="divide-y divide-[#E9E9EC] max-h-[360px] overflow-y-auto">
                 {filteredPositions.map((pos) => {
                   const bus = busMap.get(pos.busId);
                   const route = pos.routeId ? routesById.get(pos.routeId) : null;
+                  const nextStop = pos.nextStopId ? stopsById.get(pos.nextStopId) : null;
                   const fresh = evaluatePositionFreshness(
                     pos,
                     settings.freshnessThresholds,
@@ -503,29 +520,61 @@ export const LiveTrackingPage: React.FC = () => {
                     isOnline
                   );
                   const isSelected = pos.busId === selectedPosition?.busId;
+                  const isBusActive = (bus?.active ?? true) && fresh.state !== 'unavailable';
                   return (
                     <li key={pos.busId}>
                       <button
                         type="button"
                         onClick={() => handleSelectBus(pos.busId, true)}
-                        className={`w-full text-left px-4 py-3 flex items-center justify-between gap-3 transition-colors min-h-[58px] ${
+                        className={`w-full text-left px-4 py-3.5 flex items-start justify-between gap-3 transition-colors min-h-[68px] ${
                           isSelected ? 'bg-[#FFF0F1]' : 'hover:bg-[#FAFAFA]'
                         }`}
                       >
-                        <div className="min-w-0">
+                        <div className="min-w-0 space-y-1">
                           <div className="flex items-center gap-2">
-                            <span className="w-7 h-7 rounded-lg bg-[#FFF0F1] text-[#D92332] flex items-center justify-center shrink-0">
-                              <BusIcon className="w-4 h-4" aria-hidden="true" />
-                            </span>
+                            {route ? (
+                              <RouteBadge routeNumber={route.routeNumber} size="sm" />
+                            ) : (
+                              <span className="w-7 h-7 rounded-lg bg-[#FFF0F1] text-[#D92332] flex items-center justify-center shrink-0">
+                                <BusIcon className="w-4 h-4" aria-hidden="true" />
+                              </span>
+                            )}
                             <span className="text-sm font-bold text-[#202124] truncate">
                               {bus?.displayName || pos.busId}
                             </span>
                           </div>
-                          <p className="text-xs text-[#6B7280] mt-0.5 pl-9 truncate">
-                            {route ? route.routeNumber : 'Unassigned'} · {formatRelativeAge(fresh.ageSeconds)}
-                          </p>
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#6B7280]">
+                            <span className="font-mono-tabular font-medium text-[#202124]">
+                              {bus?.vehicleNumber || pos.busId}
+                            </span>
+                            <span aria-hidden="true">·</span>
+                            <span
+                              className={`font-semibold ${
+                                isBusActive ? 'text-[#218653]' : 'text-[#6B7280]'
+                              }`}
+                            >
+                              {isBusActive ? t('common.active') : t('common.inactive')}
+                            </span>
+                            <span aria-hidden="true">·</span>
+                            <span className="tabular-nums">
+                              {formatRelativeAge(fresh.ageSeconds)}
+                            </span>
+                          </div>
+                          {nextStop && (
+                            <p className="text-xs text-[#6B7280] flex items-center gap-1 truncate">
+                              <MapPin className="w-3 h-3 text-[#D92332] shrink-0" aria-hidden="true" />
+                              <span className="truncate">
+                                {t('tracking.details.nextStop')}:{' '}
+                                <strong className="font-semibold text-[#202124]">
+                                  {getLocalizedStopName(nextStop, lang)}
+                                </strong>
+                              </span>
+                            </p>
+                          )}
                         </div>
-                        <TrackingStateTag state={fresh.state} />
+                        <div className="shrink-0 pt-0.5">
+                          <TrackingStateTag state={fresh.state} />
+                        </div>
                       </button>
                     </li>
                   );
@@ -547,3 +596,4 @@ export const LiveTrackingPage: React.FC = () => {
     </PageContainer>
   );
 };
+

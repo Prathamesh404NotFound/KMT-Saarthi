@@ -91,16 +91,17 @@ export const AppShell: React.FC = () => {
             <div className="flex items-center gap-1 sm:gap-2 shrink-0">
               <LanguageSwitcher compact />
 
-              {/* Login button / active session control on the left side of Alert */}
+              {/* Staff / Demo Access button / active session control on the left side of Alert */}
               {!admin ? (
                 <Link
                   to="/login"
                   data-testid="header-login-button"
-                  aria-label="Login"
+                  aria-label="Staff Access"
                   className="inline-flex items-center justify-center gap-1.5 rounded-[10px] border border-[#D92332] bg-[#FFF0F1]/70 px-2 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-xs font-semibold text-[#D92332] hover:bg-[#D92332] hover:text-white transition-colors min-h-[36px] sm:min-h-[38px] whitespace-nowrap shrink-0"
                 >
                   <LogIn className="hidden sm:block w-4 h-4 shrink-0" aria-hidden="true" />
-                  <span>Login</span>
+                  <span className="sm:hidden">Staff</span>
+                  <span className="hidden sm:inline">Staff Access</span>
                 </Link>
               ) : (
                 <div className="inline-flex items-center gap-1 sm:gap-1.5 shrink-0" data-testid="header-user-session">

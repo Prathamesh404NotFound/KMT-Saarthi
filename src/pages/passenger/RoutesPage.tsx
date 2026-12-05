@@ -2,7 +2,7 @@ import React, {useMemo, useState} from 'react';
 import {useTranslation} from 'react-i18next';
 import {Search, X} from 'lucide-react';
 import {useTransit} from '../../context/TransitContext';
-import {EmptyState} from '../../components/common/CommonComponents';
+import {EmptyState, SkeletonLoader} from '../../components/common/CommonComponents';
 import {RouteCard} from '../../components/transit/TransitCards';
 import {PageContainer, PageHeader} from '../../components/layout/PageContainer';
 import {filterRoutes, getLocalizedStopName} from '../../lib/localized';
@@ -11,7 +11,7 @@ import type {LanguageCode} from '../../models/types';
 export const RoutesPage: React.FC = () => {
   const {t, i18n} = useTranslation();
   const lang = ((i18n.language || 'en').slice(0, 2) as LanguageCode) || 'en';
-  const {routes, stopsById} = useTransit();
+  const {routes, stopsById, isLoading} = useTransit();
 
   const [query, setQuery] = useState('');
   const [activeOnly, setActiveOnly] = useState(false);
@@ -71,7 +71,9 @@ export const RoutesPage: React.FC = () => {
         </label>
       </div>
 
-      {visibleRoutes.length === 0 ? (
+      {isLoading && routes.length === 0 ? (
+        <SkeletonLoader variant="routes" />
+      ) : visibleRoutes.length === 0 ? (
         <EmptyState
           title={t('common.noResults')}
           description="Clear the search filter or toggle inactive/partial routes to view all entries."

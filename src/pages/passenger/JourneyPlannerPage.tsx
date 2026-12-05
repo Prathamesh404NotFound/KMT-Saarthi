@@ -1,10 +1,11 @@
 import React, {useEffect, useMemo, useState} from 'react';
 import {Link, useSearchParams} from 'react-router-dom';
 import {useTranslation} from 'react-i18next';
+import {motion, useReducedMotion} from 'motion/react';
 import {ArrowUpDown, Clock, Search} from 'lucide-react';
 import {useTransit} from '../../context/TransitContext';
 import {StopAutocomplete} from '../../components/planner/StopAutocomplete';
-import {DataSourceTag, EmptyState} from '../../components/common/CommonComponents';
+import {DataSourceTag, EmptyState, SkeletonLoader} from '../../components/common/CommonComponents';
 import {JourneyCard} from '../../components/transit/TransitCards';
 import {PageContainer, PageHeader} from '../../components/layout/PageContainer';
 import {MapView, type MapPolylineSegment} from '../../components/map/MapView';
@@ -23,9 +24,11 @@ import type {LanguageCode, ServiceDayType} from '../../models/types';
 export const JourneyPlannerPage: React.FC = () => {
   const {t, i18n} = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
+  const prefersReducedMotion = useReducedMotion();
   const lang = ((i18n.language || 'en').slice(0, 2) as LanguageCode) || 'en';
 
-  const {routes, stops, schedules, settings, isOnline, stopsById, routesById} = useTransit();
+  const {routes, stops, schedules, settings, isLoading, isOnline, stopsById, routesById} =
+    useTransit();
 
   const [originId, setOriginId] = useState(searchParams.get('from') || '');
   const [destId, setDestId] = useState(searchParams.get('to') || '');
@@ -217,13 +220,16 @@ export const JourneyPlannerPage: React.FC = () => {
             </div>
           </div>
 
-          <button
+          <motion.button
             type="submit"
+            whileHover={prefersReducedMotion ? undefined : {scale: 1.015}}
+            whileTap={prefersReducedMotion ? undefined : {scale: 0.975}}
+            transition={{duration: 0.15}}
             className="w-full inline-flex items-center justify-center gap-2 rounded-[14px] bg-[#D92332] px-5 py-3 text-sm font-bold text-white hover:bg-[#B91F2C] transition-colors min-h-[46px]"
           >
             <Search className="w-4 h-4" aria-hidden="true" />
             {t('planner.searchButton')}
-          </button>
+          </motion.button>
         </div>
 
         {validationError && (
@@ -236,6 +242,9 @@ export const JourneyPlannerPage: React.FC = () => {
           {t('planner.transferLimitNote', {buffer: settings.transferBufferMinutes})}
         </p>
       </form>
+
+      {/* Loading skeleton when URL query triggers search while snapshot is loading */}
+      {isLoading && stops.length === 0 && <SkeletonLoader variant="journey" />}
 
       {/* Empty or No-route state */}
       {result && result.status !== 'ok' && (
@@ -274,7 +283,13 @@ export const JourneyPlannerPage: React.FC = () => {
 
           {selectedOption && (
             <div id="journey-details-panel" className="lg:col-span-7 space-y-4">
-              <div className="rounded-[20px] border border-[#E9E9EC] bg-white p-5 sm:p-6 space-y-5 shadow-[0_1px_3px_rgba(32,33,36,0.04)]">
+              <motion.div
+                key={selectedOption.id}
+                initial={prefersReducedMotion ? false : {opacity: 0, y: 6}}
+                animate={{opacity: 1, y: 0}}
+                transition={{duration: 0.16, ease: 'easeOut'}}
+                className="rounded-[20px] border border-[#E9E9EC] bg-white p-5 sm:p-6 space-y-5 shadow-[0_1px_3px_rgba(32,33,36,0.04)]"
+              >
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E9E9EC] pb-3.5">
                   <div>
                     <h2 className="text-base font-bold text-[#202124]">
@@ -390,7 +405,7 @@ export const JourneyPlannerPage: React.FC = () => {
                     ))}
                   </div>
                 )}
-              </div>
+              </motion.div>
 
               <MapView
                 stops={journeyStops}

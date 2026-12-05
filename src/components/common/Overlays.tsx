@@ -1,6 +1,17 @@
 import React, {useEffect} from 'react';
-import {AnimatePresence, motion} from 'motion/react';
+import {AnimatePresence, motion, useReducedMotion} from 'motion/react';
 import {CheckCircle2, Info, X, AlertCircle} from 'lucide-react';
+
+function useLockBodyScroll(locked: boolean) {
+  useEffect(() => {
+    if (!locked || typeof document === 'undefined') return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [locked]);
+}
 
 interface ModalProps {
   open: boolean;
@@ -17,6 +28,9 @@ export const Modal: React.FC<ModalProps> = ({
   children,
   maxWidthClass = 'max-w-lg',
 }) => {
+  const prefersReducedMotion = useReducedMotion();
+  useLockBodyScroll(open);
+
   useEffect(() => {
     if (!open) return;
     const handleKey = (e: KeyboardEvent) => {
@@ -39,14 +53,14 @@ export const Modal: React.FC<ModalProps> = ({
             initial={{opacity: 0}}
             animate={{opacity: 1}}
             exit={{opacity: 0}}
-            transition={{duration: 0.16}}
-            className="fixed inset-0 bg-[#202124]/45 backdrop-blur-[2px]"
+            transition={{duration: 0.16, ease: 'easeOut'}}
+            className="fixed inset-0 bg-[#202124]/45 backdrop-blur-[1px]"
             onClick={onClose}
           />
           <motion.div
-            initial={{opacity: 0, scale: 0.96, y: 8}}
+            initial={prefersReducedMotion ? {opacity: 0} : {opacity: 0, scale: 0.96, y: 8}}
             animate={{opacity: 1, scale: 1, y: 0}}
-            exit={{opacity: 0, scale: 0.96, y: 8}}
+            exit={prefersReducedMotion ? {opacity: 0} : {opacity: 0, scale: 0.97, y: 6}}
             transition={{duration: 0.18, ease: 'easeOut'}}
             className={`relative z-10 w-full ${maxWidthClass} rounded-[20px] bg-white border border-[#E9E9EC] p-5 sm:p-6 shadow-xl`}
           >
@@ -77,6 +91,9 @@ interface BottomSheetProps {
 }
 
 export const BottomSheet: React.FC<BottomSheetProps> = ({open, onClose, title, children}) => {
+  const prefersReducedMotion = useReducedMotion();
+  useLockBodyScroll(open);
+
   useEffect(() => {
     if (!open) return;
     const handleKey = (e: KeyboardEvent) => {
@@ -99,18 +116,26 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({open, onClose, title, c
             initial={{opacity: 0}}
             animate={{opacity: 1}}
             exit={{opacity: 0}}
-            transition={{duration: 0.16}}
+            transition={{duration: 0.16, ease: 'easeOut'}}
             className="fixed inset-0 bg-[#202124]/40 backdrop-blur-[1px]"
             onClick={onClose}
           />
           <motion.div
-            initial={{y: '100%', opacity: 0.6}}
+            initial={prefersReducedMotion ? {opacity: 0} : {y: '100%', opacity: 0.85}}
             animate={{y: 0, opacity: 1}}
-            exit={{y: '100%', opacity: 0.6}}
-            transition={{duration: 0.22, ease: [0.16, 1, 0.3, 1]}}
+            exit={prefersReducedMotion ? {opacity: 0} : {y: '100%', opacity: 0.85}}
+            transition={{duration: 0.2, ease: [0.16, 1, 0.3, 1]}}
+            drag={prefersReducedMotion ? false : 'y'}
+            dragConstraints={{top: 0, bottom: 0}}
+            dragElastic={{top: 0, bottom: 0.35}}
+            onDragEnd={(_, info) => {
+              if (info.offset.y > 85 || info.velocity.y > 420) {
+                onClose();
+              }
+            }}
             className="relative z-10 w-full md:max-w-md rounded-t-[24px] md:rounded-[20px] bg-white border-t md:border border-[#E9E9EC] shadow-2xl max-h-[82vh] flex flex-col pb-safe"
           >
-            <div className="pt-2.5 pb-2 px-5 flex flex-col items-center border-b border-[#E9E9EC]">
+            <div className="pt-2.5 pb-2 px-5 flex flex-col items-center border-b border-[#E9E9EC] cursor-grab active:cursor-grabbing md:cursor-default">
               <span className="w-10 h-1 rounded-full bg-[#D4D4D8] mb-2 md:hidden" aria-hidden="true" />
               <div className="w-full flex items-center justify-between gap-3">
                 <h2 className="text-base font-bold text-[#202124] truncate">{title}</h2>
@@ -145,16 +170,18 @@ export const ToastNotification: React.FC<ToastNotificationProps> = ({
   variant = 'info',
   onClose,
 }) => {
+  const prefersReducedMotion = useReducedMotion();
+
   return (
     <AnimatePresence>
       {open && (
         <motion.div
           role="status"
           aria-live="polite"
-          initial={{opacity: 0, y: 16}}
+          initial={prefersReducedMotion ? {opacity: 0} : {opacity: 0, y: 14}}
           animate={{opacity: 1, y: 0}}
-          exit={{opacity: 0, y: 16}}
-          transition={{duration: 0.18}}
+          exit={prefersReducedMotion ? {opacity: 0} : {opacity: 0, y: 12}}
+          transition={{duration: 0.16, ease: 'easeOut'}}
           className="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-2rem)] max-w-sm rounded-xl bg-[#202124] text-white px-4 py-3 shadow-lg flex items-center justify-between gap-3 text-xs sm:text-sm"
         >
           <div className="flex items-center gap-2.5 min-w-0">

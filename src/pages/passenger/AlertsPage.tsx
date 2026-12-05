@@ -1,12 +1,13 @@
 import React, {useMemo, useState} from 'react';
 import {Link} from 'react-router-dom';
 import {useTranslation} from 'react-i18next';
-import {Bell, BellOff, BellRing, CheckCheck} from 'lucide-react';
+import {Bell, BellOff, BellRing, CheckCheck, ChevronDown} from 'lucide-react';
 import {useTransit} from '../../context/TransitContext';
 import {
   AlertSeverityTag,
   DataSourceTag,
   EmptyState,
+  SkeletonLoader,
 } from '../../components/common/CommonComponents';
 import {Modal} from '../../components/common/Overlays';
 import {ServiceAlertCard} from '../../components/transit/TransitCards';
@@ -34,12 +35,13 @@ function loadReadIds(): string[] {
 export const AlertsPage: React.FC = () => {
   const {t, i18n} = useTranslation();
   const lang = ((i18n.language || 'en').slice(0, 2) as LanguageCode) || 'en';
-  const {alerts, routesById, stopsById} = useTransit();
+  const {alerts, routesById, stopsById, isLoading} = useTransit();
 
   const [statusFilter, setStatusFilter] = useState<'active' | 'resolved' | 'all'>('active');
   const [severityFilter, setSeverityFilter] = useState<'all' | AlertSeverity>('all');
   const [readAlertIds, setReadAlertIds] = useState<string[]>(() => loadReadIds());
   const [inspectedAlert, setInspectedAlert] = useState<ServiceAlert | null>(null);
+  const [notifPrefsOpen, setNotifPrefsOpen] = useState(false);
   const [notifPermission, setNotifPermission] = useState<NotificationPermission | 'unsupported'>(
     () => {
       if (typeof window === 'undefined' || !('Notification' in window)) {
@@ -183,7 +185,9 @@ export const AlertsPage: React.FC = () => {
       </div>
 
       {/* Alert Feed */}
-      {filteredAlerts.length === 0 ? (
+      {isLoading && alerts.length === 0 ? (
+        <SkeletonLoader variant="alerts" />
+      ) : filteredAlerts.length === 0 ? (
         <EmptyState
           title={t('common.noResults')}
           description="There are no service notices matching the selected filter."
@@ -215,60 +219,101 @@ export const AlertsPage: React.FC = () => {
         </div>
       )}
 
-      {/* Opt-In Browser Notification Settings */}
-      <section className="rounded-[18px] border border-[#E9E9EC] bg-white p-5 space-y-3 shadow-[0_1px_3px_rgba(32,33,36,0.04)]">
-        <div className="flex items-start gap-3">
-          {notifPermission === 'granted' ? (
-            <BellRing className="w-5 h-5 text-[#218653] shrink-0 mt-0.5" aria-hidden="true" />
-          ) : notifPermission === 'denied' ? (
-            <BellOff className="w-5 h-5 text-[#6B7280] shrink-0 mt-0.5" aria-hidden="true" />
-          ) : (
-            <Bell className="w-5 h-5 text-[#D92332] shrink-0 mt-0.5" aria-hidden="true" />
-          )}
-          <div className="space-y-1 flex-1">
-            <h2 className="text-sm font-bold text-[#202124]">{t('alerts.notificationsTitle')}</h2>
+      {/* Secondary Expandable Browser Notification Preferences */}
+      <section
+        aria-label="Notification preferences"
+        data-testid="notification-preferences-section"
+        className="rounded-[18px] border border-[#E9E9EC] bg-white overflow-hidden shadow-[0_1px_3px_rgba(32,33,36,0.04)]"
+      >
+        <button
+          type="button"
+          onClick={() => setNotifPrefsOpen((prev) => !prev)}
+          aria-expanded={notifPrefsOpen}
+          data-testid="notification-preferences-toggle"
+          className="w-full px-5 py-4 flex items-center justify-between gap-3 text-left hover:bg-[#FAFAFA] transition-colors"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            {notifPermission === 'granted' ? (
+              <BellRing className="w-4 h-4 text-[#218653] shrink-0" aria-hidden="true" />
+            ) : notifPermission === 'denied' ? (
+              <BellOff className="w-4 h-4 text-[#6B7280] shrink-0" aria-hidden="true" />
+            ) : (
+              <Bell className="w-4 h-4 text-[#D92332] shrink-0" aria-hidden="true" />
+            )}
+            <div className="min-w-0">
+              <h2 className="text-xs sm:text-sm font-bold text-[#202124]">
+                {t('alerts.notificationsTitle')}
+              </h2>
+              <p className="text-xs text-[#6B7280] truncate">
+                {notifPermission === 'granted'
+                  ? t('alerts.notificationsEnabled')
+                  : notifPermission === 'denied'
+                    ? t('alerts.notificationsDenied')
+                    : notifPermission === 'unsupported'
+                      ? t('alerts.notificationsUnsupported')
+                      : t('alerts.notificationsDesc')}
+              </p>
+            </div>
+          </div>
+          <ChevronDown
+            className={`w-4 h-4 text-[#6B7280] shrink-0 transition-transform duration-150 ${
+              notifPrefsOpen ? 'rotate-180' : ''
+            }`}
+            aria-hidden="true"
+          />
+        </button>
+
+        {notifPrefsOpen && (
+          <div
+            data-testid="notification-preferences-panel"
+            className="px-5 pb-4 pt-3 border-t border-[#E9E9EC] bg-[#FAFAFA]/60 space-y-3"
+          >
             <p className="text-xs text-[#6B7280] leading-relaxed">
               {t('alerts.notificationsDesc')}
             </p>
+
+            <div className="flex flex-wrap items-center gap-3">
+              {notifPermission === 'default' && (
+                <button
+                  type="button"
+                  onClick={() => void handleRequestNotificationPermission()}
+                  data-testid="enable-notifications-btn"
+                  className="rounded-[10px] bg-[#D92332] px-4 py-2 text-xs font-semibold text-white hover:bg-[#B91F2C] transition-colors min-h-[38px]"
+                >
+                  {t('alerts.enableNotifications')}
+                </button>
+              )}
+              {notifPermission === 'granted' && (
+                <>
+                  <span className="inline-flex items-center gap-1.5 rounded-md bg-[#ECFDF5] border border-[#BBF7D0] px-2.5 py-1 text-xs font-semibold text-[#218653]">
+                    {t('alerts.notificationsEnabled')}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleSendLocalTestNotice}
+                    data-testid="test-local-notification-btn"
+                    className="rounded-[10px] border border-[#E9E9EC] bg-white px-3.5 py-2 text-xs font-semibold text-[#6B7280] hover:border-[#D92332] hover:text-[#D92332] transition-colors min-h-[36px]"
+                  >
+                    {t('alerts.testLocalNotification')}
+                  </button>
+                </>
+              )}
+              {notifPermission === 'denied' && (
+                <span className="text-xs text-[#6B7280]">{t('alerts.notificationsDenied')}</span>
+              )}
+              {notifPermission === 'unsupported' && (
+                <span className="text-xs text-[#6B7280]">
+                  {t('alerts.notificationsUnsupported')}
+                </span>
+              )}
+            </div>
+
+            {notifFeedback && (
+              <p role="status" className="text-xs font-medium text-[#6B7280]">
+                {notifFeedback}
+              </p>
+            )}
           </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3 pt-1">
-          {notifPermission === 'default' && (
-            <button
-              type="button"
-              onClick={() => void handleRequestNotificationPermission()}
-              className="rounded-[12px] bg-[#D92332] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#B91F2C] min-h-[40px]"
-            >
-              {t('alerts.enableNotifications')}
-            </button>
-          )}
-          {notifPermission === 'granted' && (
-            <>
-              <span className="text-xs font-semibold text-[#218653]">
-                {t('alerts.notificationsEnabled')}
-              </span>
-              <button
-                type="button"
-                onClick={handleSendLocalTestNotice}
-                className="rounded-[12px] border border-[#E9E9EC] bg-white px-3.5 py-2 text-xs font-semibold text-[#202124] hover:border-[#D92332] hover:text-[#D92332]"
-              >
-                {t('alerts.testLocalNotification')}
-              </button>
-            </>
-          )}
-          {notifPermission === 'denied' && (
-            <span className="text-xs text-[#6B7280]">{t('alerts.notificationsDenied')}</span>
-          )}
-          {notifPermission === 'unsupported' && (
-            <span className="text-xs text-[#6B7280]">{t('alerts.notificationsUnsupported')}</span>
-          )}
-        </div>
-
-        {notifFeedback && (
-          <p role="status" className="text-xs font-medium text-[#6B7280]">
-            {notifFeedback}
-          </p>
         )}
       </section>
 
