@@ -51,6 +51,57 @@ export const DriverDashboardPage: React.FC = () => {
   const [uploadCount, setUploadCount] = useState(0);
   const [lastBroadcastSummary, setLastBroadcastSummary] = useState<string | null>(null);
   const stepRef = useRef<number>(0);
+  const watchIdRef = useRef<number | null>(null);
+  const hardwareCoordRef = useRef<{
+    latitude: number;
+    longitude: number;
+    speedKmh?: number;
+    bearing?: number;
+    accuracyMeters?: number;
+  } | null>(null);
+
+  useEffect(() => {
+    if (gpsMode !== 'hardware' || typeof navigator === 'undefined' || !navigator.geolocation) {
+      if (watchIdRef.current !== null && typeof navigator !== 'undefined' && navigator.geolocation) {
+        navigator.geolocation.clearWatch(watchIdRef.current);
+        watchIdRef.current = null;
+      }
+      return;
+    }
+
+    const id = navigator.geolocation.watchPosition(
+      (pos) => {
+        hardwareCoordRef.current = {
+          latitude: Number(pos.coords.latitude.toFixed(6)),
+          longitude: Number(pos.coords.longitude.toFixed(6)),
+          speedKmh:
+            typeof pos.coords.speed === 'number' && pos.coords.speed >= 0
+              ? Math.round(pos.coords.speed * 3.6)
+              : 24,
+          bearing:
+            typeof pos.coords.heading === 'number' && !Number.isNaN(pos.coords.heading)
+              ? Math.round(pos.coords.heading)
+              : 90,
+          accuracyMeters:
+            typeof pos.coords.accuracy === 'number' ? Math.round(pos.coords.accuracy) : 8,
+        };
+        setManualLat(String(hardwareCoordRef.current.latitude));
+        setManualLng(String(hardwareCoordRef.current.longitude));
+      },
+      () => {
+        // Keep last valid or fallback coordinate if geolocation permission is denied
+      },
+      {enableHighAccuracy: true, maximumAge: 3000, timeout: 6000}
+    );
+    watchIdRef.current = id;
+
+    return () => {
+      if (watchIdRef.current !== null) {
+        navigator.geolocation.clearWatch(watchIdRef.current);
+        watchIdRef.current = null;
+      }
+    };
+  }, [gpsMode]);
 
   const loadDriverWorkspace = useCallback(async () => {
     try {
@@ -82,9 +133,16 @@ export const DriverDashboardPage: React.FC = () => {
     let longitude = Number(manualLng) || 74.243253;
     let bearing = 90;
     let speedKmh = 26;
+    let accuracyMeters = 6;
     let nextStopId = stopsList[nextStopIndex]?.id;
 
-    if (gpsMode === 'corridor' && stopsList.length >= 2) {
+    if (gpsMode === 'hardware' && hardwareCoordRef.current) {
+      latitude = hardwareCoordRef.current.latitude;
+      longitude = hardwareCoordRef.current.longitude;
+      speedKmh = hardwareCoordRef.current.speedKmh ?? 24;
+      bearing = hardwareCoordRef.current.bearing ?? 90;
+      accuracyMeters = hardwareCoordRef.current.accuracyMeters ?? 8;
+    } else if (gpsMode === 'corridor' && stopsList.length >= 2) {
       const totalSegs = stopsList.length - 1;
       const tick = stepRef.current;
       stepRef.current += 1;
@@ -128,7 +186,7 @@ export const DriverDashboardPage: React.FC = () => {
         speedKmh,
         bearing,
         nextStopId,
-        accuracyMeters: 6,
+        accuracyMeters,
         timestamp: new Date().toISOString(),
       }),
     });

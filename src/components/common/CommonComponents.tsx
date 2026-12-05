@@ -21,10 +21,10 @@ import {formatIstTimestamp} from '../../lib/time';
 
 export const AppLogo: React.FC<{compact?: boolean}> = ({compact = false}) => {
   return (
-    <span className="inline-flex items-center gap-2.5 whitespace-nowrap shrink-0">
+    <span className="inline-flex items-center gap-1.5 sm:gap-2.5 whitespace-nowrap shrink-0">
       <svg
-        width={compact ? 30 : 34}
-        height={compact ? 30 : 34}
+        width={compact ? 28 : 34}
+        height={compact ? 28 : 34}
         viewBox="0 0 64 64"
         fill="none"
         aria-hidden="true"
@@ -40,7 +40,7 @@ export const AppLogo: React.FC<{compact?: boolean}> = ({compact = false}) => {
         <rect x="39" y="44" width="6" height="5" rx="2" fill="#FFFFFF" />
         <path d="M16 53 H48" stroke="#FFFFFF" strokeWidth="2.8" strokeLinecap="round" opacity="0.9" />
       </svg>
-      <span className="font-bold tracking-tight text-base sm:text-lg leading-none">
+      <span className="font-bold tracking-tight text-sm sm:text-lg leading-none">
         <span className="text-[#D92332]">KMT</span>{' '}
         <span className="text-[#202124]">Saarthi</span>
       </span>
@@ -77,7 +77,7 @@ export const LanguageSwitcher: React.FC<{compact?: boolean}> = ({compact = false
             type="button"
             onClick={() => handleChange(opt.code)}
             aria-pressed={active}
-            className={`px-2.5 py-1 text-xs font-semibold rounded-[8px] transition-colors whitespace-nowrap shrink-0 min-h-[32px] ${
+            className={`px-1.5 sm:px-2.5 py-1 text-[11px] sm:text-xs font-semibold rounded-[8px] transition-colors whitespace-nowrap shrink-0 min-h-[30px] sm:min-h-[32px] ${
               active
                 ? 'bg-white text-[#D92332] shadow-xs border border-[#E9E9EC]'
                 : 'text-[#6B7280] hover:text-[#202124]'

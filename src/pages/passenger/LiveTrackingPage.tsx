@@ -25,7 +25,6 @@ import {evaluatePositionFreshness, formatRelativeAge} from '../../lib/freshness'
 import {formatCompassDirection} from '../../lib/geo';
 import {formatIstTimestamp} from '../../lib/time';
 import {getLocalizedRouteName, getLocalizedStopName} from '../../lib/localized';
-import {DriverPhoneBeaconCard} from '../../components/tracking/DriverPhoneBeaconCard';
 import type {LanguageCode} from '../../models/types';
 
 export const LiveTrackingPage: React.FC = () => {
@@ -214,7 +213,7 @@ export const LiveTrackingPage: React.FC = () => {
               {selectedPosition.source === 'demo-simulator'
                 ? 'Demo Simulator (Not Real GPS)'
                 : selectedPosition.source === 'authorised-driver-device'
-                  ? 'Driver Smartphone Live GPS (RTDB)'
+                  ? 'Authorised KMT Live GPS'
                   : selectedPosition.source}
             </dd>
           </div>
@@ -321,14 +320,6 @@ export const LiveTrackingPage: React.FC = () => {
           </div>
         </div>
       )}
-
-      {/* Driver Smartphone Live GPS Transmitter (Replaces Built-in IoT Device) */}
-      <DriverPhoneBeaconCard
-        buses={buses}
-        routes={routes}
-        stopsById={stopsById}
-        onSelectBus={(busId) => handleSelectBus(busId, false)}
-      />
 
       {/* Search Bus / Route + Filter Pills */}
       <div className="flex flex-col sm:flex-row sm:items-center gap-3">
