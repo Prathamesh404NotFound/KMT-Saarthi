@@ -1,0 +1,6 @@
+{
+  "name": "KMT Saarthi",
+  "description": "Public transport information, live demo bus tracking, journey planning, stops explorer, timetables, and service alerts for Kolhapur Municipal Transport (KMT).",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

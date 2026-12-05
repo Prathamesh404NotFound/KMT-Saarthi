@@ -1,0 +1,17 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "liveBusPositions": {
+      ".read": true,
+      "$busId": {
+        ".write": "auth != null && (auth.token.telemetryWriter === true || auth.token.admin === true)",
+        ".validate": "newData.hasChildren(['busId', 'latitude', 'longitude', 'timestamp', 'source', 'trackingMode']) && newData.child('latitude').isNumber() && newData.child('latitude').val() >= -90 && newData.child('latitude').val() <= 90 && newData.child('longitude').isNumber() && newData.child('longitude').val() >= -180 && newData.child('longitude').val() <= 180 && newData.child('timestamp').isString()"
+      }
+    },
+    "providerHealth": {
+      ".read": "auth != null && auth.token.admin === true",
+      ".write": "auth != null && (auth.token.telemetryWriter === true || auth.token.admin === true)"
+    }
+  }
+}

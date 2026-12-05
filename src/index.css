@@ -1,0 +1,104 @@
+@import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
+
+:root {
+  --kmt-red-primary: #d92332;
+  --kmt-red-deep: #b91f2c;
+  --kmt-red-soft: #fff0f1;
+  --kmt-red-tint: #fde8ea;
+
+  --kmt-surface-white: #ffffff;
+  --kmt-surface-bg: #fafafa;
+  --kmt-surface-subtle: #f4f5f7;
+  --kmt-border-subtle: #e9e9ec;
+  --kmt-border-strong: #d4d4d8;
+
+  --kmt-ink-primary: #202124;
+  --kmt-ink-secondary: #6b7280;
+  --kmt-ink-muted: #9298a2;
+
+  --kmt-status-success: #218653;
+  --kmt-status-warning: #d99022;
+  --kmt-status-error: #d92d3a;
+  --kmt-status-info: #3978c6;
+}
+
+@layer base {
+  html {
+    font-family: "Plus Jakarta Sans", "Noto Sans Devanagari", system-ui, -apple-system, sans-serif;
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--kmt-surface-bg);
+    color: var(--kmt-ink-primary);
+    line-height: 1.55;
+  }
+
+  h1, h2, h3, h4 {
+    text-wrap: balance;
+    letter-spacing: -0.015em;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--kmt-red-primary);
+    outline-offset: 2px;
+  }
+}
+
+.font-mono-tabular {
+  font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Safe bottom padding for mobile devices with home indicators */
+.pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+/* Subtle horizontal scrollbar hiding for compact mobile filter strips */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Leaflet map overrides so controls stay legible and never clash with modals */
+.leaflet-container {
+  font-family: "Plus Jakarta Sans", "Noto Sans Devanagari", system-ui, sans-serif;
+  z-index: 1;
+  background-color: #f3f4f6;
+}
+
+.leaflet-control-attribution {
+  font-size: 11px;
+  background: rgba(255, 255, 255, 0.92) !important;
+  color: #6b7280 !important;
+  border-top-left-radius: 8px;
+}
+
+.leaflet-tooltip {
+  border-radius: 10px !important;
+  border: 1px solid #e9e9ec !important;
+  box-shadow: 0 4px 12px rgba(32, 33, 36, 0.08) !important;
+  color: #202124 !important;
+  font-weight: 600 !important;
+  font-size: 12px !important;
+  padding: 4px 10px !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

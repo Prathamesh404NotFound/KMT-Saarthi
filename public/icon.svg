@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="KMT Saarthi logo">
+  <rect width="512" height="512" rx="120" fill="#D92332"/>
+  <rect x="114" y="106" width="284" height="248" rx="46" fill="#FFFFFF"/>
+  <rect x="150" y="150" width="212" height="108" rx="22" fill="#D92332"/>
+  <rect x="192" y="122" width="128" height="14" rx="7" fill="#FAD4D7"/>
+  <circle cx="176" cy="302" r="22" fill="#D92332"/>
+  <circle cx="336" cy="302" r="22" fill="#D92332"/>
+  <rect x="152" y="354" width="44" height="36" rx="14" fill="#FFFFFF"/>
+  <rect x="316" y="354" width="44" height="36" rx="14" fill="#FFFFFF"/>
+  <path d="M136 424 H376" stroke="#FFFFFF" stroke-width="18" stroke-linecap="round" opacity="0.9"/>
+</svg>
